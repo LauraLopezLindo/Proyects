@@ -1,0 +1,25 @@
+FUENTES INCLUIDAS EN ESTA CARPETA
+=================================
+
+Este proyecto incluye dos tipografias de terceros, usadas tal cual, sin modificar.
+Ambas se distribuyen bajo la licencia SIL Open Font License 1.1 (OFL), que permite
+usarlas, copiarlas y redistribuirlas con software siempre que se conserve el aviso
+de copyright y el texto de la licencia.
+
+Fredoka
+  Archivos:  fredoka-latin-400-normal.woff2, fredoka-latin-600-normal.woff2
+  Copyright: 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
+  Licencia:  OFL-Fredoka.txt
+  Origen:    https://fonts.google.com/specimen/Fredoka
+
+Lilita One
+  Archivo:   lilita-one-latin-400-normal.woff2
+  Copyright: (c) 2011 Juan Montoreano (juan@remolacha.biz), con el nombre reservado "Lilita One"
+  Licencia:  OFL-Lilita-One.txt
+  Origen:    https://fonts.google.com/specimen/Lilita+One
+
+Los archivos .woff2 proceden de los paquetes @fontsource/fredoka y @fontsource/lilita-one
+(version 5.3.1), que reempaquetan las fuentes originales.
+
+La licencia OFL se aplica solo a estas fuentes. El resto del proyecto (codigo, dibujos y
+textos) no esta cubierto por ella.

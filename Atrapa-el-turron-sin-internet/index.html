@@ -1,0 +1,1159 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d2630">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Turrón">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <title>Atrapa el turrón</title>
+  <style>
+    @font-face {
+      font-family: 'Fredoka';
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+      src: url(fonts/fredoka-latin-400-normal.woff2) format('woff2')
+    }
+
+    @font-face {
+      font-family: 'Fredoka';
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+      src: url(fonts/fredoka-latin-600-normal.woff2) format('woff2')
+    }
+
+    @font-face {
+      font-family: 'Lilita One';
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+      src: url(fonts/lilita-one-latin-400-normal.woff2) format('woff2')
+    }
+
+    html {
+      color-scheme: dark;
+      overscroll-behavior: none
+    }
+
+    :root {
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px)
+    }
+
+    body {
+      margin: 0;
+      overscroll-behavior: none
+    }
+
+    [hidden] {
+      display: none !important
+    }
+
+    .stage {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none
+    }
+
+    /** 
+    * Layout: un solo escenario de juego centrado, con la pantalla de inicio y fin superpuesta. 
+    * El decorado y los colores cambian por jugador. 
+    */
+    :root {
+      --night: #0d2630;
+      --night-2: #17404a;
+      --snow: #f4f7fb;
+      --cream: #f6efe2;
+      --turron: #efd9a6;
+      --choco: #5a3320;
+      --cherry: #e0414b;
+      --gold: #f2b632;
+      --gold-dark: #a97814;
+      --ink: #0a1b22;
+      --font-display: 'Lilita One', 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
+      --font-body: 'Fredoka', 'Trebuchet MS', system-ui, sans-serif;
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      background: var(--night);
+      color: var(--snow);
+      font-family: var(--font-body);
+      font-size: 16px;
+      padding-left: max(16px, env(safe-area-inset-left, 0px));
+      padding-right: max(16px, env(safe-area-inset-right, 0px));
+      padding-block: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stage {
+      position: relative;
+      width: min(100%, calc((100svh - 7rem) * 0.692));
+      min-width: 260px;
+      max-width: 460px;
+      aspect-ratio: 360 / 520;
+      border-radius: 18px;
+      overflow: hidden;
+      background: var(--night-2);
+      box-shadow: 0 0 0 3px var(--snow), 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(8, 24, 31, 0.78);
+      text-align: center;
+    }
+
+    .overlay[hidden] {
+      display: none !important;
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      max-width: 320px;
+    }
+
+    .card h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: clamp(2rem, 9vw, 2.8rem);
+      line-height: 1;
+      letter-spacing: 0.01em;
+      color: var(--turron);
+      text-wrap: balance;
+      text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    .card .rank {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      color: var(--gold);
+      margin: 0;
+      text-wrap: balance;
+    }
+
+    .card p {
+      margin: 0;
+      line-height: 1.4;
+      color: var(--snow);
+      text-wrap: balance;
+    }
+
+    .card .small {
+      font-size: 0.9rem;
+      opacity: 0.85;
+    }
+
+    .card .big {
+      font-family: var(--font-display);
+      font-size: 3rem;
+      line-height: 1;
+      color: var(--snow);
+    }
+
+    .legend {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 14px;
+      text-align: left;
+      font-size: 0.88rem;
+    }
+
+    .legend span b {
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .legend span.bad b {
+      color: var(--cherry);
+    }
+
+    .btn {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      padding: 12px 26px;
+      border-radius: 14px;
+      color: var(--ink);
+      background: var(--gold);
+      box-shadow: 0 4px 0 var(--gold-dark);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--gold-dark);
+    }
+
+    .btn.ghost {
+      font-size: 1.3rem;
+      background: transparent;
+      color: var(--snow);
+      box-shadow: inset 0 0 0 2px var(--snow);
+    }
+
+    .btn.ghost:active {
+      transform: none;
+    }
+
+    .btn.small-btn {
+      font-size: 1rem;
+      padding: 8px 16px;
+    }
+
+    .btn:focus-visible {
+      outline: 3px solid var(--snow);
+      outline-offset: 3px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .chip {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 7px 14px;
+      border-radius: 999px;
+      color: var(--snow);
+      background: rgba(244, 247, 251, 0.12);
+      box-shadow: inset 0 0 0 2px rgba(244, 247, 251, 0.35);
+    }
+
+    .chip[aria-checked="true"] {
+      background: var(--gold);
+      color: var(--ink);
+      box-shadow: none;
+    }
+
+    .chip:focus-visible {
+      outline: 3px solid var(--snow);
+      outline-offset: 2px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .foot {
+      margin: 0;
+      font-size: 0.85rem;
+      opacity: 0.75;
+      text-align: center;
+      text-wrap: balance;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .btn {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="stage" id="stage">
+    <canvas id="game" aria-label="Zona de juego: mueve el recogedor para atrapar los turrones"></canvas>
+
+    <div class="overlay" id="menu">
+      <div class="card">
+        <h1 id="menuTitle">Atrapa el turrón</h1>
+        <div class="chips" id="chips" role="radiogroup" aria-label="¿Quién juega?"></div>
+        <p id="hello">Mueve el plato con el dedo, el ratón o las flechas. Que no se caiga ni un dulce.</p>
+        <div class="legend">
+          <span id="lg-turron"><b>+1</b> turrón</span>
+          <span id="lg-polvoron"><b>+2</b> polvorón</span>
+          <span id="lg-decimo"><b>+10</b> décimo</span>
+          <span class="bad" id="lg-col"><b>−1 vida</b> col de Bruselas</span>
+          <span class="bad" id="lg-cunado"><b>−1 vida</b> cuñado</span>
+          <span>Tienes 3 vidas</span>
+        </div>
+        <button class="btn" id="startBtn" type="button">¡A jugar!</button>
+        <p class="small" id="bestMenu"></p>
+        <button class="btn ghost small-btn" id="soundBtn" type="button" aria-pressed="true">Sonido: sí</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="over" hidden>
+      <div class="card">
+        <h1 id="overTitle">¡Se acabó!</h1>
+        <div class="big" id="finalScore">0</div>
+        <p class="rank" id="rank"></p>
+        <p id="finalMsg"></p>
+        <p class="small" id="bestOver"></p>
+        <div class="row">
+          <button class="btn" id="againBtn" type="button">Otra vez</button>
+          <button class="btn ghost" id="homeBtn" type="button">Inicio</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <p class="foot" id="foot">Flechas o A / D en el ordenador. Arrastra con el dedo en el móvil.</p>
+
+  <script>
+    (() => {
+      /* ===== PERSONALIZA AQUÍ ===== */
+
+      /* Frases de cuñado y mensajes de fin de partida. */
+      const CONFIG = {
+        deParte: '',
+        frasesCunado: [
+          '¿Y tú, para cuándo la boda?',
+          'Yo eso lo arreglo en cinco minutos.',
+          'Pues yo he leído que eso no es bueno.',
+          'En mi época esto era distinto.',
+          '¿Has pensado en hacerte funcionario?',
+          'Eso lo vi yo en un vídeo.',
+          'Con lo que cuesta ahora el pescado...',
+          'Yo no es que sepa, pero...'
+        ],
+        mensajesFin: [
+          'La abuela dice que has comido poco.',
+          'Ahora a recoger la mesa, campeón.',
+          'El turrón duro ha ganado esta ronda.',
+          'Estás muy delgado, ¿tú comes?',
+          'Nadie ha dicho que puedas levantarte de la mesa.',
+          'Esto en mi época se hacía con más gracia.'
+        ]
+      };
+
+      /* Un tema por persona. scene: navidad | perros | futbol | boxeo.
+         catcher: plato | cuenco | porteria | guante. particles: nieve | huellas | confeti. */
+      const THEMES = {
+        mama: {
+          nombre: 'Mamá', scene: 'perros', catcher: 'cuenco', particles: 'huellas', w: 88,
+          skyTop: '#4a2a5e', skyBottom: '#f0a35e', moon: '#fff0c0', snow: 'rgba(255,255,255,0.38)',
+          heart: '#ff6b8a', accent: '#f2b632', accentDark: '#a97814', title: '#ffe2a8', night: '#3a2447', night2: '#6b3f5a'
+        },
+        papa: {
+          nombre: 'Papá', scene: 'futbol', catcher: 'porteria', particles: 'confeti', w: 92,
+          confetti: ['#f4f7fb', '#f2d27a', '#8fa8ff'],
+          skyTop: '#070f27', skyBottom: '#14275c', moon: '#f4f7fb', snow: 'rgba(244,247,251,0.85)',
+          heart: '#ff5a5f', accent: '#f2d27a', accentDark: '#9a7a1c', title: '#ffffff', night: '#08122a', night2: '#14275c'
+        },
+        bro: {
+          nombre: 'Bro', scene: 'boxeo', catcher: 'guante', particles: 'confeti', w: 86,
+          confetti: ['#ff3b3b', '#f4f7fb', '#ffd23d'],
+          skyTop: '#12050a', skyBottom: '#5a0f1c', moon: '#f4f7fb', snow: 'rgba(244,247,251,0.85)',
+          heart: '#ff3b3b', accent: '#ffd23d', accentDark: '#a98a14', title: '#ffd23d', night: '#12050a', night2: '#3a0c16'
+        },
+        invitado: {
+          nombre: 'Invitado', scene: 'navidad', catcher: 'plato', particles: 'nieve', w: 86,
+          skyTop: '#0b1f2a', skyBottom: '#1d4a52', moon: '#f4f7fb', snow: 'rgba(244,247,251,0.85)',
+          cloth: '#e0414b', stripe: 'rgba(255,255,255,0.22)',
+          heart: '#e0414b', accent: '#f2b632', accentDark: '#a97814', title: '#efd9a6', night: '#0d2630', night2: '#17404a'
+        }
+      };
+      const TEMA_POR_DEFECTO = 'invitado';
+
+      /* Nombres de los dulces (leyenda), rangos finales (de menos a más puntos) y mensajes de fin por tema.
+         El dibujo de cada dulce está más abajo, en SPRITES. */
+      const NOMBRES_BASE = { turron: 'turrón', polvoron: 'polvorón', decimo: 'décimo', col: 'col de Bruselas', cunado: 'cuñado' };
+      Object.assign(THEMES.mama, {
+        nombres: { turron: 'hueso', polvoron: 'pelota', decimo: 'hueso dorado', col: 'gato' },
+        rangos: ['Cachorra despistada', 'Buscahuesos', 'Pastora aplicada', 'Guardiana de la casa', 'Reina del parque'],
+        mensajesFin: ['La perrita dice que hoy toca paseo.', 'Alguien se ha comido tu cena y no ha sido el gato.', 'Faltan premios y sobran cuñados.']
+      });
+      Object.assign(THEMES.papa, {
+        nombres: { turron: 'balón', polvoron: 'bota', decimo: 'copa', col: 'tarjeta roja' },
+        rangos: ['Suplente de la grada', 'Canterano', 'Titular indiscutible', 'Pichichi', 'Leyenda del Bernabéu'],
+        mensajesFin: ['El VAR dice que te has dejado un gol.', 'Mañana toca rueda de prensa.', 'Árbitro vendido, pero la Navidad es la Navidad.']
+      });
+      Object.assign(THEMES.bro, {
+        nombres: { turron: 'huevo', polvoron: 'medalla', decimo: 'cinturón', col: 'guante rival' },
+        rangos: ['Sparring de entrenamiento', 'Aspirante', 'Peso pluma', 'Campeón de la velada', 'Leyenda del cuadrilátero'],
+        mensajesFin: ['El árbitro ha parado el combate.', 'Hay que entrenar más el gancho de turrón.', 'Se acabó el asalto. A recuperar fuerzas.']
+      });
+
+      /* ===== FIN DE LO PERSONALIZABLE ===== */
+
+      const W = 360, H = 520;
+      const cv = document.getElementById('game');
+      const ctx = cv.getContext('2d');
+      const $ = (id) => document.getElementById(id);
+      const menu = $('menu'), over = $('over');
+      const FONT_D = "'Lilita One','Arial Rounded MT Bold','Trebuchet MS',system-ui,sans-serif";
+      const FLOOR = { navidad: H - 40, perros: H - 80, futbol: H - 110, boxeo: H - 95 };
+
+      function fit() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cv.width = W * dpr;
+        cv.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      fit();
+
+      if (CONFIG.deParte) $('foot').textContent = CONFIG.deParte;
+
+      /* Estado */
+      let themeId = TEMA_POR_DEFECTO, theme = THEMES[TEMA_POR_DEFECTO];
+      let state = 'menu', score = 0, lives = 3, items = [], pops = [], banner = null;
+      let spawnT = 0, shake = 0, clock = 0, last = performance.now(), best = 0;
+      const plate = { x: W / 2, target: W / 2, w: 86, y: H - 62 };
+      const keys = { left: false, right: false };
+      const rand = (a, b) => a + Math.random() * (b - a);
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+      /* Elementos fijos del decorado (posiciones estables) */
+      let seed = 7;
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const crowdFut = Array.from({ length: 160 }, () => ({
+        x: rnd() * W, y: H - 196 + rnd() * 80, c: ['#f4f7fb', '#f2d27a', '#8fa8ff', '#20336e'][Math.floor(rnd() * 4)]
+      }));
+      const crowdBox = [];
+      for (let i = 0; i < 12; i++) {
+        crowdBox.push({ x: 14 + i * 30 + 6, y: H - 214, r: 10 });
+        crowdBox.push({ x: 14 + i * 30 + 21, y: H - 196, r: 11 });
+      }
+
+      const flakes = Array.from({ length: 46 }, () => ({
+        x: rand(0, W), y: rand(0, H), r: rand(1, 2.8), v: rand(14, 38), s: rand(0, 6.28)
+      }));
+
+      /* Mejor marca y tema */
+      function loadBest() {
+        try { best = parseInt(localStorage.getItem('atrapa-turron-best-' + themeId) || '0', 10) || 0; } catch (e) { best = 0; }
+      }
+      function showBest() {
+        $('bestMenu').textContent = best ? 'Tu mejor marca: ' + best + ' puntos' : 'Aún no tienes marca. Estrénala.';
+      }
+
+      function applyTheme(id) {
+        themeId = id; theme = THEMES[id];
+        plate.w = theme.w || 86;
+        const s = document.documentElement.style;
+        s.setProperty('--night', theme.night);
+        s.setProperty('--night-2', theme.night2);
+        s.setProperty('--gold', theme.accent);
+        s.setProperty('--gold-dark', theme.accentDark);
+        s.setProperty('--turron', theme.title);
+        s.setProperty('--cherry', theme.heart);
+        document.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-checked', String(c.id === 'chip-' + id)));
+        const quien = id === TEMA_POR_DEFECTO ? '' : 'Hola, ' + theme.nombre + '. ';
+        const que = theme.catcher === 'plato' ? 'el plato' : theme.catcher === 'cuenco' ? 'el cuenco' : theme.catcher === 'porteria' ? 'la portería' : 'el guante';
+        $('hello').textContent = quien + 'Mueve ' + que + ' con el dedo, el ratón o las flechas. Que no se te escape nada.';
+        const n = Object.assign({}, NOMBRES_BASE, theme.nombres || {});
+        $('lg-turron').innerHTML = '<b>+1</b> ' + n.turron;
+        $('lg-polvoron').innerHTML = '<b>+2</b> ' + n.polvoron;
+        $('lg-decimo').innerHTML = '<b>+10</b> ' + n.decimo;
+        $('lg-col').innerHTML = '<b>−1 vida</b> ' + n.col;
+        $('lg-cunado').innerHTML = '<b>−1 vida</b> ' + n.cunado;
+        loadBest();
+        showBest();
+      }
+
+      Object.keys(THEMES).forEach((id) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip';
+        b.id = 'chip-' + id;
+        b.setAttribute('role', 'radio');
+        b.textContent = THEMES[id].nombre;
+        b.addEventListener('click', () => {
+          applyTheme(id);
+          try { location.hash = id; } catch (e) { }
+          try { localStorage.setItem('atrapa-turron-quien', id); } catch (e) { }
+        });
+        $('chips').appendChild(b);
+      });
+
+      /* Sonido */
+      let ac = null, soundOn = true;
+      function beep(freq, dur, type, vol) {
+        if (!soundOn || !ac) return;
+        try {
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.type = type || 'sine';
+          o.frequency.value = freq;
+          g.gain.value = vol || 0.05;
+          g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+          o.connect(g); g.connect(ac.destination);
+          o.start(); o.stop(ac.currentTime + dur);
+        } catch (e) { }
+      }
+      $('soundBtn').addEventListener('click', () => {
+        soundOn = !soundOn;
+        $('soundBtn').textContent = 'Sonido: ' + (soundOn ? 'sí' : 'no');
+        $('soundBtn').setAttribute('aria-pressed', String(soundOn));
+      });
+
+      /* Juego */
+      const TYPES = {
+        turron: { r: 19, pts: 1, good: true },
+        polvoron: { r: 16, pts: 2, good: true },
+        decimo: { r: 21, pts: 10, good: true },
+        col: { r: 15, good: false },
+        cunado: { r: 18, good: false }
+      };
+
+      function spawn() {
+        const roll = Math.random();
+        let type = 'turron';
+        const badShare = Math.min(0.42, 0.28 + score * 0.002);
+        if (roll < 0.04) type = 'decimo';
+        else if (roll < 0.04 + badShare / 2) type = 'col';
+        else if (roll < 0.04 + badShare) type = 'cunado';
+        else if (roll < 0.04 + badShare + 0.2) type = 'polvoron';
+        const base = Math.min(150 + score * 1.9, 330);
+        const speed = base * rand(0.85, 1.35) * (type === 'decimo' ? 1.3 : 1);
+        items.push({
+          type, x: rand(26, W - 26), y: -24, vy: speed,
+          rot: rand(-0.6, 0.6), vr: rand(-2.2, 2.2), choc: Math.random() < 0.4
+        });
+      }
+
+      function addPop(text, x, y, color) { pops.push({ text, x, y, life: 0.9, color }); }
+
+      function startGame() {
+        if (!ac) {
+          try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; }
+        }
+        score = 0; lives = 3; items = []; pops = []; banner = null; spawnT = 0.4; shake = 0;
+        plate.x = plate.target = W / 2;
+        state = 'play';
+        menu.hidden = true; over.hidden = true;
+        beep(520, 0.12, 'triangle', 0.05);
+      }
+
+      function goHome() {
+        state = 'menu';
+        items = []; pops = []; banner = null;
+        over.hidden = true;
+        menu.hidden = false;
+        $('startBtn').focus({ preventScroll: true });
+      }
+
+      function rango(s) {
+        const R = theme.rangos || ['Becario de la sobremesa', 'Aprendiz de mantecado', 'Cuñado con estudios', 'Maestro turronero', 'Rey Mago del polvorón'];
+        return R[s >= 80 ? 4 : s >= 50 ? 3 : s >= 25 ? 2 : s >= 10 ? 1 : 0];
+      }
+
+      function gameOver() {
+        state = 'over';
+        const isBest = score > best;
+        if (isBest) {
+          best = score;
+          try { localStorage.setItem('atrapa-turron-best-' + themeId, String(best)); } catch (e) { }
+        }
+        $('overTitle').textContent = themeId === TEMA_POR_DEFECTO ? '¡Se acabó!' : '¡Se acabó, ' + theme.nombre + '!';
+        $('finalScore').textContent = String(score);
+        $('rank').textContent = rango(score);
+        $('finalMsg').textContent = pick(theme.mensajesFin || CONFIG.mensajesFin);
+        $('bestOver').textContent = isBest && score > 0 ? '¡Nueva mejor marca!' : 'Mejor marca: ' + best + ' puntos';
+        showBest();
+        beep(180, 0.5, 'sawtooth', 0.05);
+        setTimeout(() => { if (state === 'over') { over.hidden = false; $('againBtn').focus({ preventScroll: true }); } }, 450);
+      }
+
+      function caught(it) {
+        const def = TYPES[it.type];
+        if (def.good) {
+          score += def.pts;
+          addPop('+' + def.pts, it.x, plate.y - 18, it.type === 'decimo' ? '#f2b632' : '#f4f7fb');
+          beep(it.type === 'decimo' ? 880 : 620 + def.pts * 60, 0.1, 'triangle', 0.05);
+        } else {
+          lives -= 1;
+          shake = 0.35;
+          addPop('−1 vida', it.x, plate.y - 18, '#ff7a82');
+          beep(150, 0.25, 'square', 0.04);
+          if (it.type === 'cunado') banner = { text: pick(CONFIG.frasesCunado), life: 2.4 };
+          if (lives <= 0) gameOver();
+        }
+      }
+
+      function update(dt) {
+        clock += dt;
+        if (keys.left) plate.target -= 340 * dt;
+        if (keys.right) plate.target += 340 * dt;
+        plate.target = Math.max(plate.w / 2, Math.min(W - plate.w / 2, plate.target));
+        plate.x += (plate.target - plate.x) * Math.min(1, dt * 18);
+
+        for (const f of flakes) {
+          f.y += f.v * dt; f.s += dt;
+          f.x += Math.sin(f.s) * 10 * dt;
+          if (f.y > H + 8) { f.y = -8; f.x = rand(0, W); }
+        }
+        if (shake > 0) shake = Math.max(0, shake - dt);
+        pops.forEach((p) => { p.life -= dt; p.y -= 34 * dt; });
+        pops = pops.filter((p) => p.life > 0);
+        if (banner) { banner.life -= dt; if (banner.life <= 0) banner = null; }
+
+        if (state !== 'play') return;
+        spawnT -= dt;
+        if (spawnT <= 0) {
+          spawn();
+          spawnT = Math.max(0.34, 0.95 - score * 0.0075) * rand(0.8, 1.15);
+        }
+        for (const it of items) {
+          it.y += it.vy * dt;
+          it.rot += it.vr * dt;
+          const r = TYPES[it.type].r;
+          if (!it.done && it.y + r >= plate.y - 6 && it.y - r <= plate.y + 10 &&
+            Math.abs(it.x - plate.x) <= plate.w / 2 + r * 0.5) {
+            it.done = true;
+            caught(it);
+            if (state !== 'play') break;
+          }
+        }
+        items = items.filter((it) => !it.done && it.y - TYPES[it.type].r < H);
+      }
+
+      /* ===== Dibujo ===== */
+      function rr(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function paw(x, y, k, rot) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+        ctx.beginPath(); ctx.ellipse(0, k * 0.35, k * 0.55, k * 0.45, 0, 0, 6.3); ctx.fill();
+        [[-0.7, -0.35], [-0.25, -0.8], [0.25, -0.8], [0.7, -0.35]].forEach(([a, b]) => {
+          ctx.beginPath(); ctx.ellipse(a * k * 0.8, b * k * 0.8, k * 0.22, k * 0.3, 0, 0, 6.3); ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      function drawItem(it) {
+        ctx.save();
+        ctx.translate(it.x, it.y);
+        ctx.rotate(it.rot);
+        const sprites = it.type === 'cunado' ? null : SPRITES[theme.scene];
+        if (sprites && sprites[it.type]) sprites[it.type](it);
+        else drawBase(it);
+        ctx.restore();
+      }
+
+      /* Dulces navideños (tema Invitado) y el cuñado, que sale en todos los temas */
+      function drawBase(it) {
+        if (it.type === 'turron') {
+          rr(-21, -11, 42, 22, 5);
+          ctx.fillStyle = it.choc ? '#5a3320' : '#efd9a6';
+          ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = it.choc ? '#3a1f12' : '#c9a66b'; ctx.stroke();
+          ctx.fillStyle = it.choc ? '#c9a66b' : '#b98a52';
+          [[-12, -3], [-2, 4], [8, -4], [14, 4], [-14, 5]].forEach(([x, y]) => {
+            ctx.beginPath(); ctx.ellipse(x, y, 3.6, 2.4, 0.5, 0, 6.3); ctx.fill();
+          });
+        } else if (it.type === 'polvoron') {
+          ctx.fillStyle = '#e0414b';
+          ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-26, -9); ctx.lineTo(-26, 9); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(26, -9); ctx.lineTo(26, 9); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.arc(0, 0, 16, 0, 6.3);
+          ctx.fillStyle = '#f6efe2'; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = '#d8ccb4'; ctx.stroke();
+          ctx.strokeStyle = '#e0414b'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(-9, -9); ctx.lineTo(9, 9); ctx.moveTo(9, -9); ctx.lineTo(-9, 9); ctx.stroke();
+        } else if (it.type === 'decimo') {
+          ctx.shadowColor = 'rgba(242,182,50,0.9)'; ctx.shadowBlur = 14;
+          rr(-22, -14, 44, 28, 4);
+          ctx.fillStyle = '#f2b632'; ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.lineWidth = 2; ctx.strokeStyle = '#a97814'; ctx.stroke();
+          ctx.fillStyle = '#5a3a05';
+          ctx.font = '9px ' + FONT_D; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('DÉCIMO', 0, -4);
+          ctx.font = '11px ' + FONT_D;
+          ctx.fillText('★ 2027 ★', 0, 7);
+        } else if (it.type === 'col') {
+          ctx.beginPath(); ctx.arc(0, 0, 15, 0, 6.3);
+          ctx.fillStyle = '#5f9e3d'; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = '#3d6e25'; ctx.stroke();
+          ctx.beginPath(); ctx.arc(-2, 1, 10, 0.4, 4.2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(2, -1, 5, 3.4, 7); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,0.25)';
+          ctx.beginPath(); ctx.ellipse(-6, -7, 4, 2.4, -0.6, 0, 6.3); ctx.fill();
+        } else if (it.type === 'cunado') {
+          ctx.beginPath(); ctx.arc(0, 0, 18, 0, 6.3);
+          ctx.fillStyle = '#e9b58d'; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = '#b9835a'; ctx.stroke();
+          ctx.strokeStyle = '#3a2418'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(-10, -8); ctx.lineTo(-3, -5); ctx.moveTo(10, -8); ctx.lineTo(3, -5); ctx.stroke();
+          ctx.fillStyle = '#3a2418';
+          ctx.beginPath(); ctx.arc(-6, -2, 2, 0, 6.3); ctx.arc(6, -2, 2, 0, 6.3); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(0, 6, 10, 3.6, 0, 0, 6.3); ctx.fill();
+          ctx.fillStyle = '#e0414b';
+          ctx.beginPath(); ctx.ellipse(0, 12, 4, 2, 0, 0, 6.3); ctx.fill();
+        }
+      }
+
+      function oval(x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.3); ctx.fill(); }
+
+      function bone(fill, stroke, k) {
+        ctx.save(); ctx.scale(k, k);
+        ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 2;
+        [[-14, -5], [-14, 5], [14, -5], [14, 5]].forEach(([x, y]) => {
+          ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 6.3); ctx.fill(); ctx.stroke();
+        });
+        rr(-13, -5, 26, 10, 3); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-9, -5); ctx.lineTo(9, -5); ctx.moveTo(-9, 5); ctx.lineTo(9, 5); ctx.stroke();
+        ctx.restore();
+      }
+
+      function cat() {
+        ctx.fillStyle = '#9aa3b2'; ctx.strokeStyle = '#6c7585'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-14, -6); ctx.lineTo(-10, -20); ctx.lineTo(-2, -12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(14, -6); ctx.lineTo(10, -20); ctx.lineTo(2, -12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, 15, 0, 6.3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f2e25a'; oval(-6, -3, 3.6, 4.4); oval(6, -3, 3.6, 4.4);
+        ctx.fillStyle = '#1a1a1a'; oval(-6, -3, 1.2, 4); oval(6, -3, 1.2, 4);
+        ctx.fillStyle = '#e88a9a'; oval(0, 4, 2.4, 1.8);
+        ctx.strokeStyle = '#f4f7fb'; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-6, 5); ctx.lineTo(-20, 3); ctx.moveTo(-6, 7); ctx.lineTo(-20, 10);
+        ctx.moveTo(6, 5); ctx.lineTo(20, 3); ctx.moveTo(6, 7); ctx.lineTo(20, 10);
+        ctx.stroke();
+        ctx.strokeStyle = '#3a3f4a'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(-10, -9); ctx.lineTo(-3, -6); ctx.moveTo(10, -9); ctx.lineTo(3, -6); ctx.stroke();
+      }
+
+      function glow(on) {
+        if (on) { ctx.shadowColor = 'rgba(242,182,50,0.9)'; ctx.shadowBlur = 14; } else { ctx.shadowBlur = 0; }
+      }
+
+      /* Dulces por tema. Cada tema usa las mismas cinco casillas: turron (+1), polvoron (+2), decimo (+10),
+         col (resta vida) y cunado (resta vida, dibujado en drawBase). */
+      const SPRITES = {
+        perros: {
+          turron: () => bone('#f6efe2', '#d8ccb4', 1),
+          polvoron: () => {
+            ctx.beginPath(); ctx.arc(0, 0, 15, 0, 6.3); ctx.fillStyle = '#d7f23a'; ctx.fill();
+            ctx.lineWidth = 2; ctx.strokeStyle = '#a9c01a'; ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(-15, 0, 15, -0.9, 0.9); ctx.stroke();
+            ctx.beginPath(); ctx.arc(15, 0, 15, Math.PI - 0.9, Math.PI + 0.9); ctx.stroke();
+          },
+          decimo: () => { glow(true); bone('#f2b632', '#a97814', 1.25); glow(false); },
+          col: () => cat()
+        },
+        futbol: {
+          turron: () => {
+            ctx.beginPath(); ctx.arc(0, 0, 15, 0, 6.3); ctx.fillStyle = '#f4f7fb'; ctx.fill();
+            ctx.lineWidth = 2; ctx.strokeStyle = '#2a2f3a'; ctx.stroke();
+            ctx.fillStyle = '#2a2f3a'; ctx.beginPath();
+            for (let i = 0; i < 5; i++) {
+              const a = -Math.PI / 2 + i * 2 * Math.PI / 5;
+              if (i) ctx.lineTo(Math.cos(a) * 6, Math.sin(a) * 6); else ctx.moveTo(Math.cos(a) * 6, Math.sin(a) * 6);
+            }
+            ctx.closePath(); ctx.fill();
+            ctx.lineWidth = 1.5; ctx.beginPath();
+            for (let i = 0; i < 5; i++) {
+              const a = -Math.PI / 2 + i * 2 * Math.PI / 5;
+              ctx.moveTo(Math.cos(a) * 6, Math.sin(a) * 6); ctx.lineTo(Math.cos(a) * 13, Math.sin(a) * 13);
+            }
+            ctx.stroke();
+          },
+          polvoron: () => {
+            ctx.fillStyle = '#f4f7fb'; ctx.strokeStyle = '#2a2f3a'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+            ctx.beginPath(); ctx.moveTo(-17, -12); ctx.lineTo(-6, -12); ctx.lineTo(-2, -4); ctx.lineTo(12, 0);
+            ctx.quadraticCurveTo(21, 2, 19, 8); ctx.lineTo(-17, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#2a2f3a'; rr(-17, 6, 36, 6, 2); ctx.fill();
+            [-12, -2, 8, 16].forEach((x) => ctx.fillRect(x, 12, 3, 4));
+          },
+          decimo: () => {
+            glow(true);
+            ctx.fillStyle = '#f2b632'; ctx.strokeStyle = '#a97814'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(-12, -16); ctx.lineTo(12, -16);
+            ctx.quadraticCurveTo(12, 3, 0, 6); ctx.quadraticCurveTo(-12, 3, -12, -16);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            glow(false);
+            ctx.beginPath(); ctx.arc(-13, -9, 6, Math.PI / 2, Math.PI * 1.5); ctx.stroke();
+            ctx.beginPath(); ctx.arc(13, -9, 6, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+            ctx.fillRect(-3, 6, 6, 8);
+            rr(-10, 14, 20, 6, 2); ctx.fill(); ctx.stroke();
+          },
+          col: () => {
+            rr(-11, -16, 22, 32, 3);
+            ctx.fillStyle = '#e11d2e'; ctx.fill();
+            ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+          }
+        },
+        boxeo: {
+          turron: () => {
+            ctx.beginPath(); ctx.ellipse(0, 0, 12, 15, 0, 0, 6.3);
+            ctx.fillStyle = '#fbf3e0'; ctx.fill();
+            ctx.lineWidth = 2; ctx.strokeStyle = '#d9cdb0'; ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.8)'; oval(-4, -6, 3, 5);
+          },
+          polvoron: () => {
+            ctx.fillStyle = '#e0302f';
+            ctx.beginPath(); ctx.moveTo(-10, -20); ctx.lineTo(-3, -20); ctx.lineTo(3, -4); ctx.lineTo(-4, -4); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#2a63d6';
+            ctx.beginPath(); ctx.moveTo(10, -20); ctx.lineTo(3, -20); ctx.lineTo(-3, -4); ctx.lineTo(4, -4); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.arc(0, 5, 11, 0, 6.3);
+            ctx.fillStyle = '#e6b422'; ctx.fill();
+            ctx.lineWidth = 2; ctx.strokeStyle = '#a98a14'; ctx.stroke();
+            ctx.fillStyle = '#a98a14'; ctx.font = '14px ' + FONT_D; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('★', 0, 6);
+          },
+          decimo: () => {
+            glow(true);
+            ctx.fillStyle = '#241a10'; rr(-24, -8, 48, 16, 3); ctx.fill();
+            glow(false);
+            ctx.fillStyle = '#f2b632'; ctx.strokeStyle = '#a97814'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.ellipse(0, 0, 15, 11, 0, 0, 6.3); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#e0302f'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, 6.3); ctx.fill();
+            ctx.fillStyle = '#f2b632';
+            ctx.beginPath(); ctx.arc(-20, 0, 2.5, 0, 6.3); ctx.arc(20, 0, 2.5, 0, 6.3); ctx.fill();
+          },
+          col: () => {
+            ctx.fillStyle = '#2a63d6';
+            rr(-14, -14, 28, 26, 10); ctx.fill();
+            ctx.fillStyle = '#1f4aa0'; oval(13, -2, 6, 8);
+            ctx.fillStyle = '#f4f7fb'; rr(-12, 10, 24, 8, 2); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.3)'; oval(-5, -8, 5, 3);
+          }
+        }
+      };
+
+      /* Perrita labradora retriever amarilla, sentada y moviendo el rabo */
+      function drawDog(dx, dy) {
+        const gold = '#e3a94b', dark = '#c4852c', light = '#f3cf8a';
+        ctx.save(); ctx.translate(dx, dy);
+        ctx.save(); ctx.translate(-26, -14); ctx.rotate(-0.9 + Math.sin(clock * 9) * 0.35);
+        ctx.fillStyle = gold; ctx.beginPath(); ctx.ellipse(-14, 0, 16, 5, 0, 0, 6.3); ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = gold;
+        ctx.beginPath(); ctx.ellipse(0, -24, 22, 28, 0, 0, 6.3); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(-12, -12, 18, 14, 0, 0, 6.3); ctx.fill();
+        ctx.fillStyle = light;
+        ctx.beginPath(); ctx.ellipse(-4, -6, 6, 12, 0, 0, 6.3); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(10, -6, 6, 12, 0, 0, 6.3); ctx.fill();
+        ctx.fillStyle = gold;
+        ctx.beginPath(); ctx.arc(4, -60, 18, 0, 6.3); ctx.fill();
+        ctx.fillStyle = dark;
+        ctx.save(); ctx.translate(-12, -58); ctx.rotate(0.25);
+        ctx.beginPath(); ctx.ellipse(0, 0, 7, 14, 0, 0, 6.3); ctx.fill(); ctx.restore();
+        ctx.save(); ctx.translate(20, -58); ctx.rotate(-0.25);
+        ctx.beginPath(); ctx.ellipse(0, 0, 7, 14, 0, 0, 6.3); ctx.fill(); ctx.restore();
+        ctx.fillStyle = light;
+        ctx.beginPath(); ctx.ellipse(6, -52, 11, 8, 0, 0, 6.3); ctx.fill();
+        ctx.fillStyle = '#ef7a8a';
+        ctx.beginPath(); ctx.ellipse(6, -44, 3.4, 5, 0, 0, 6.3); ctx.fill();
+        ctx.fillStyle = '#2a1a12';
+        ctx.beginPath(); ctx.ellipse(6, -57, 4, 3, 0, 0, 6.3); ctx.fill();
+        ctx.beginPath(); ctx.arc(-2, -65, 2.2, 0, 6.3); ctx.arc(12, -65, 2.2, 0, 6.3); ctx.fill();
+        ctx.restore();
+      }
+
+      function drawFar() {
+        const sc = theme.scene;
+        if (sc === 'navidad') {
+          ctx.fillStyle = 'rgba(244,247,251,0.12)';
+          ctx.beginPath(); ctx.arc(W - 62, 84, 44, 0, 6.3); ctx.fill();
+          ctx.fillStyle = theme.moon;
+          ctx.beginPath(); ctx.arc(W - 62, 84, 26, 0, 6.3); ctx.fill();
+          ctx.fillStyle = theme.skyTop;
+          ctx.beginPath(); ctx.arc(W - 52, 78, 24, 0, 6.3); ctx.fill();
+        } else if (sc === 'perros') {
+          const rg = ctx.createRadialGradient(90, H - 190, 6, 90, H - 190, 90);
+          rg.addColorStop(0, 'rgba(255,240,192,0.9)'); rg.addColorStop(1, 'rgba(255,240,192,0)');
+          ctx.fillStyle = rg; ctx.fillRect(0, H - 290, 200, 200);
+          ctx.fillStyle = theme.moon;
+          ctx.beginPath(); ctx.arc(90, H - 190, 26, 0, 6.3); ctx.fill();
+          ctx.fillStyle = '#7a4666';
+          ctx.beginPath(); ctx.moveTo(0, H);
+          for (let x = 0; x <= W; x += 6) ctx.lineTo(x, H - 125 - 24 * Math.sin(x / 58 + 0.5));
+          ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#4a7a4a';
+          ctx.beginPath(); ctx.moveTo(0, H);
+          for (let x = 0; x <= W; x += 6) ctx.lineTo(x, H - 98 - 14 * Math.sin(x / 40 + 2));
+          ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+        } else if (sc === 'futbol') {
+          [34, W - 34].forEach((sx) => {
+            const bg = ctx.createLinearGradient(0, 76, 0, H - 110);
+            bg.addColorStop(0, 'rgba(255,255,255,0.3)'); bg.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = bg;
+            ctx.beginPath();
+            ctx.moveTo(sx - 10, 76); ctx.lineTo(sx + 10, 76);
+            ctx.lineTo(W / 2 + 100, H - 110); ctx.lineTo(W / 2 - 100, H - 110);
+            ctx.closePath(); ctx.fill();
+          });
+          ctx.fillStyle = '#0e1c47'; ctx.fillRect(0, H - 200, W, 90);
+          crowdFut.forEach((d) => { ctx.fillStyle = d.c; ctx.fillRect(d.x, d.y, 3, 3); });
+          [34, W - 34].forEach((sx) => {
+            ctx.fillStyle = '#2a3354'; ctx.fillRect(sx - 2, 80, 4, 80);
+            ctx.fillStyle = '#c9d2e6'; rr(sx - 20, 54, 40, 26, 4); ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
+              ctx.beginPath(); ctx.arc(sx - 11 + i * 11, 61 + j * 12, 3.2, 0, 6.3); ctx.fill();
+            }
+          });
+        } else if (sc === 'boxeo') {
+          [60, 180, 300].forEach((bx) => {
+            const bg = ctx.createLinearGradient(0, 0, 0, H - 95);
+            bg.addColorStop(0, 'rgba(255,255,255,0.22)'); bg.addColorStop(1, 'rgba(255,255,255,0.02)');
+            ctx.fillStyle = bg;
+            ctx.beginPath(); ctx.moveTo(bx - 6, 0); ctx.lineTo(bx + 6, 0);
+            ctx.lineTo(bx + 74, H - 95); ctx.lineTo(bx - 74, H - 95); ctx.closePath(); ctx.fill();
+          });
+          ctx.fillStyle = '#1a0a0e';
+          crowdBox.forEach((c) => {
+            ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.3); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(c.x, c.y + c.r + 12, c.r + 5, 12, 0, 0, 6.3); ctx.fill();
+          });
+          ctx.fillStyle = '#cfd5e6';
+          ctx.fillRect(2, H - 190, 12, 95); ctx.fillRect(W - 14, H - 190, 12, 95);
+          ctx.lineCap = 'round'; ctx.lineWidth = 4;
+          [[H - 172, '#e0302f'], [H - 148, '#f4f7fb'], [H - 124, '#2a63d6']].forEach(([y, c]) => {
+            ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(10, y); ctx.lineTo(W - 10, y); ctx.stroke();
+          });
+        }
+      }
+
+      function drawParticles() {
+        if (theme.particles === 'nieve') {
+          ctx.fillStyle = theme.snow;
+          for (const f of flakes) { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.3); ctx.fill(); }
+        } else if (theme.particles === 'huellas') {
+          ctx.fillStyle = theme.snow;
+          for (const f of flakes) paw(f.x, f.y, f.r * 3.2, Math.sin(f.s) * 0.6);
+        } else {
+          flakes.forEach((f, i) => {
+            ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.s * 2);
+            ctx.fillStyle = theme.confetti[i % theme.confetti.length];
+            ctx.fillRect(-f.r, -f.r * 0.6, f.r * 2, f.r * 1.2);
+            ctx.restore();
+          });
+        }
+      }
+
+      function drawFloor() {
+        const sc = theme.scene, fy = FLOOR[sc];
+        if (sc === 'navidad') {
+          ctx.fillStyle = theme.cloth; ctx.fillRect(-20, fy, W + 40, 60);
+          ctx.fillStyle = theme.stripe;
+          for (let x = -10; x < W + 20; x += 28) ctx.fillRect(x, fy, 14, 60);
+          ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(-20, fy, W + 40, 4);
+        } else if (sc === 'perros') {
+          ctx.fillStyle = '#5a9a4a'; ctx.fillRect(-20, fy, W + 40, H - fy + 20);
+          ctx.fillStyle = 'rgba(0,0,0,0.08)';
+          for (let y = fy + 14; y < H; y += 28) ctx.fillRect(-20, y, W + 40, 14);
+          drawDog(W - 58, fy + 14);
+        } else if (sc === 'futbol') {
+          ctx.fillStyle = '#1f7a3a'; ctx.fillRect(-20, fy, W + 40, H - fy + 20);
+          ctx.fillStyle = 'rgba(0,0,0,0.12)';
+          for (let y = fy + 22; y < H; y += 44) ctx.fillRect(-20, y, W + 40, 22);
+          ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(-20, fy, W + 40, 3);
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(W / 2, H - 6, 66, Math.PI, 2 * Math.PI); ctx.stroke();
+        } else if (sc === 'boxeo') {
+          ctx.fillStyle = '#1d3f8f'; ctx.fillRect(-20, fy, W + 40, H - fy + 20);
+          ctx.fillStyle = '#f4f7fb'; ctx.fillRect(-20, fy, W + 40, 6);
+          ctx.fillStyle = 'rgba(255,255,255,0.08)';
+          for (let x = -10; x < W + 20; x += 40) ctx.fillRect(x, fy + 6, 20, H - fy);
+        }
+      }
+
+      function drawCatcher() {
+        const x = plate.x, y = plate.y, w = plate.w, c = theme.catcher;
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.beginPath(); ctx.ellipse(x, y + (c === 'porteria' ? 30 : 22), w / 2 + 4, 6, 0, 0, 6.3); ctx.fill();
+        if (c === 'plato') {
+          ctx.fillStyle = '#f6efe2';
+          ctx.beginPath(); ctx.ellipse(x, y + 8, w / 2, 11, 0, 0, 6.3); ctx.fill();
+          ctx.strokeStyle = '#cdbf9f'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = '#e8dcc3';
+          ctx.beginPath(); ctx.ellipse(x, y + 8, w / 2 - 12, 6, 0, 0, 6.3); ctx.fill();
+          ctx.strokeStyle = theme.heart; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.ellipse(x, y + 8, w / 2 - 5, 9, 0, 0, 6.3); ctx.stroke();
+        } else if (c === 'cuenco') {
+          ctx.fillStyle = '#3b7bd4';
+          ctx.beginPath();
+          ctx.moveTo(x - w / 2 + 2, y + 6);
+          ctx.lineTo(x - w / 2 + 16, y + 26);
+          ctx.ellipse(x, y + 26, w / 2 - 16, 6, 0, Math.PI, 0, true);
+          ctx.lineTo(x + w / 2 - 2, y + 6);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#6aa0ee';
+          ctx.beginPath(); ctx.ellipse(x, y + 6, w / 2 - 2, 8, 0, 0, 6.3); ctx.fill();
+          ctx.fillStyle = '#1f4a8a';
+          ctx.beginPath(); ctx.ellipse(x, y + 7, w / 2 - 8, 5, 0, 0, 6.3); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.9)';
+          paw(x, y + 17, 6, 0);
+        } else if (c === 'porteria') {
+          const l = x - w / 2, r = x + w / 2, top = y - 8, bot = y + 28;
+          ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(l, top, w, bot - top);
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let gx = l + 8; gx < r; gx += 8) { ctx.moveTo(gx, top); ctx.lineTo(gx, bot); }
+          for (let gy = top + 8; gy < bot; gy += 8) { ctx.moveTo(l, gy); ctx.lineTo(r, gy); }
+          ctx.stroke();
+          ctx.strokeStyle = '#f4f7fb'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.beginPath(); ctx.moveTo(l, bot); ctx.lineTo(l, top); ctx.lineTo(r, top); ctx.lineTo(r, bot); ctx.stroke();
+        } else if (c === 'guante') {
+          ctx.fillStyle = '#d62b2b';
+          rr(x - w / 2, y - 6, w - 8, 32, 14); ctx.fill();
+          ctx.fillStyle = '#a81e1e';
+          ctx.beginPath(); ctx.ellipse(x + w / 2 - 8, y + 8, 11, 13, 0, 0, 6.3); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.28)';
+          ctx.beginPath(); ctx.ellipse(x - w / 4, y + 1, w / 5, 4, 0, 0, 6.3); ctx.fill();
+          ctx.fillStyle = '#f4f7fb';
+          rr(x - w / 2 + 8, y + 24, w - 24, 10, 3); ctx.fill();
+          ctx.strokeStyle = '#b9c2d6'; ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          for (let lx = x - w / 2 + 16; lx < x + w / 2 - 20; lx += 8) { ctx.moveTo(lx, y + 26); ctx.lineTo(lx, y + 32); }
+          ctx.stroke();
+        }
+      }
+
+      function wrapLines(text, maxW) {
+        const words = text.split(' '); const lines = []; let cur = '';
+        for (const w of words) {
+          const test = cur ? cur + ' ' + w : w;
+          if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; } else cur = test;
+        }
+        if (cur) lines.push(cur);
+        return lines;
+      }
+
+      function draw() {
+        ctx.save();
+        if (shake > 0) ctx.translate(rand(-1, 1) * shake * 12, rand(-1, 1) * shake * 12);
+
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, theme.skyTop); g.addColorStop(1, theme.skyBottom);
+        ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, H + 40);
+
+        drawFar();
+        drawParticles();
+        drawFloor();
+        items.forEach(drawItem);
+        drawCatcher();
+
+        /* HUD */
+        ctx.textBaseline = 'top';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#f4f7fb'; ctx.font = '30px ' + FONT_D;
+        ctx.fillText(String(score), 14, 10);
+        ctx.font = '11px ' + FONT_D; ctx.fillStyle = 'rgba(244,247,251,0.75)';
+        ctx.fillText('PUNTOS', 15, 42);
+        ctx.textAlign = 'right'; ctx.font = '26px ' + FONT_D;
+        for (let i = 0; i < 3; i++) {
+          ctx.fillStyle = i < lives ? theme.heart : 'rgba(244,247,251,0.25)';
+          ctx.fillText('♥', W - 14 - i * 28, 10);
+        }
+
+        /* avisos */
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        for (const p of pops) {
+          ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.6));
+          ctx.fillStyle = p.color; ctx.font = '20px ' + FONT_D;
+          ctx.fillText(p.text, p.x, p.y);
+        }
+        ctx.globalAlpha = 1;
+        if (banner) {
+          ctx.font = '600 15px Fredoka, system-ui, sans-serif';
+          const lines = wrapLines(banner.text, W - 80);
+          const bh = lines.length * 19 + 20, by = 74;
+          ctx.globalAlpha = Math.min(1, banner.life * 2);
+          ctx.fillStyle = '#f4f7fb';
+          rr(30, by, W - 60, bh, 12); ctx.fill();
+          ctx.fillStyle = '#0a1b22';
+          lines.forEach((l, i) => ctx.fillText(l, W / 2, by + 20 + i * 19));
+          ctx.globalAlpha = 1;
+        }
+        ctx.restore();
+      }
+
+      function frame(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        update(dt);
+        draw();
+        requestAnimationFrame(frame);
+      }
+
+      /* Controles */
+      function setTarget(clientX) {
+        const rect = cv.getBoundingClientRect();
+        plate.target = ((clientX - rect.left) / rect.width) * W;
+      }
+      cv.addEventListener('pointerdown', (e) => { setTarget(e.clientX); });
+      cv.addEventListener('pointermove', (e) => { if (state === 'play') setTarget(e.clientX); });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { keys.left = true; if (state === 'play') e.preventDefault(); }
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { keys.right = true; if (state === 'play') e.preventDefault(); }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+      });
+      window.addEventListener('blur', () => { keys.left = keys.right = false; });
+
+      $('startBtn').addEventListener('click', startGame);
+      $('againBtn').addEventListener('click', startGame);
+      $('homeBtn').addEventListener('click', goHome);
+
+      /* Arranque: elige el tema por la dirección (#mama, #papa, #david, #invitado) o por la última elección */
+      let startId = (location.hash || '').slice(1);
+      if (!THEMES[startId]) {
+        try { startId = localStorage.getItem('atrapa-turron-quien') || ''; } catch (e) { startId = ''; }
+      }
+      applyTheme(THEMES[startId] ? startId : TEMA_POR_DEFECTO);
+      window.addEventListener('hashchange', () => {
+        const h = (location.hash || '').slice(1);
+        if (THEMES[h] && state !== 'play') applyTheme(h);
+      });
+      requestAnimationFrame(frame);
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { }); });
+      }
+    })();
+  </script>
+
+</body>
+
+</html>
